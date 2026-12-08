@@ -15,8 +15,9 @@ class ActorNetwork(nn.Module):
         self.fc1 = nn.Linear(state_dim, hidden_size)
         self.fc2 = nn.Linear(hidden_size, hidden_size)
         self.mean = nn.Linear(hidden_size, action_dim)
-        # State-independent log std (common and simple)
-        self.log_std = nn.Parameter(torch.ones(action_dim) * 1.5)  # larger initial std
+
+        # Exploration
+        self.log_std = nn.Parameter(torch.ones(action_dim) * 1.5)  
 
     def forward(self, x):
         x = F.relu(self.fc1(x))

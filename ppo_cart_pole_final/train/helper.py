@@ -1,6 +1,6 @@
 # ==================== helper.py ====================
 import matplotlib
-matplotlib.use("TkAgg")   # or "Agg" if you only want to save, not show
+matplotlib.use("TkAgg")  
 import matplotlib.pyplot as plt
 import numpy as np
 

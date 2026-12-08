@@ -46,6 +46,16 @@ class SCARA:
         x_err = x - self.target_x
         y_err = y - self.target_y
         return np.array([x_err, y_err, self.alpha_dot, self.beta_dot, self.alpha, self.beta], dtype=np.float32)
+    
+    def apply_torque(self, t1, t2):
+        t1 = np.clip(t1, -self.max_torque, self.max_torque)
+        t2 = np.clip(t2, -self.max_torque, self.max_torque)
+        self.current_torque_j1 = float(t1)
+        self.current_torque_j2 = float(t2)
+
+        for _ in range(self.control_steps):
+            self.step_sim(t1, t2)
+            self.time += self.dt
 
     def step_sim(self, t1, t2):
         """One integration step of the dynamics (RK2 or simple Euler)"""
@@ -126,33 +136,22 @@ class SCARA:
         return self.get_state(), total_reward, done, {}
     
     def calculate_reward(self, done=False):
-        # Current TCP position
         x = self.l1 * sin(self.alpha) + self.l2 * sin(self.alpha + self.beta)
         y = self.l1 * cos(self.alpha) + self.l2 * cos(self.alpha + self.beta)
-
-        # Distance to the current target
         dist = np.sqrt((x - self.target_x)**2 + (y - self.target_y)**2)
 
-        reward = 0.0
-        match self.reward_type:
-            case 'A':
-                # skálázott reward – ne legyen túl negatív
-                reward = -0.5 * dist - 0.0001 * (self.current_torque_j1**2 + self.current_torque_j2**2)
-                if dist < 0.15:          # közel van a célhoz
-                    reward += 5.0
-            case 'B':
-                # Stronger shaping
-                reward = -5.0 * dist - 0.01 * (self.alpha_dot**2 + self.beta_dot**2)
-                if dist < 0.03:
-                    reward += 20.0
-                if done:
-                    reward -= 5.0
+        # skálázott, nem túl nagy reward
+        reward = -dist * 0.2
 
-            case 'C':
-                # Dense reward for getting closer
-                reward = -dist**2
-                if dist < 0.05:
-                    reward += 15.0
+        # kis bónusz ha közeledik
+        if hasattr(self, "prev_dist"):
+            if dist < self.prev_dist:
+                reward += 0.5
+        self.prev_dist = dist
+
+        # nagy bónusz ha odaért
+        if dist < 0.3:
+            reward += 10.0
 
         return reward
 

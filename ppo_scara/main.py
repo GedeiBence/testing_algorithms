@@ -6,4 +6,5 @@ from train.scara_sim import SCARA
 if __name__ == "__main__":
     agent = Agent(state_dim=6, action_dim=2)
     agent.train(total_timesteps=300_000)
-    agent.save_policy()         
+    torch.save(agent.actor.state_dict(), "actor_scara.pth")
+     

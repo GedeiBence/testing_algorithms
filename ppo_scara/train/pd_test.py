@@ -9,12 +9,14 @@ def pd_control(scara, alpha_des, beta_des, kp=80.0, kd=15.0):
     t2 = kp * (beta_des - scara.beta) - kd * scara.beta_dot
     return np.array([t1, t2])
 
+
+
 def run_pd_test(kp=80.0, kd=15.0, steps=300):
     scara = SCARA()
     scara.gui()
 
-    alpha_des = np.deg2rad(40)
-    beta_des = np.deg2rad(-25)
+    alpha_des = np.deg2rad(np.random.uniform(-150, 150))
+    beta_des = np.deg2rad(np.random.uniform(-150, 150))
 
     times = []
     alpha_hist = []
@@ -24,7 +26,7 @@ def run_pd_test(kp=80.0, kd=15.0, steps=300):
 
     for step in range(steps):
         torque = pd_control(scara, alpha_des, beta_des, kp, kd)
-        scara.step(torque)
+        scara.apply_torque(torque[0], torque[1])
 
         times.append(scara.time)
         alpha_hist.append(np.rad2deg(scara.alpha))

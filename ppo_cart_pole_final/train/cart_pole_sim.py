@@ -69,8 +69,8 @@ class CartPole:
                         2.0
                         - 1.0 * e**2
                         - 0.2 * self.fi_dot**2
-                        - 1.5 * x_err**2             #was 0.5  # cart position penalty
-                        - 0.1 * self.x_dot**2          # cart velocity penalty
+                        - 1.5 * x_err**2            
+                        - 0.1 * self.x_dot**2          
                         - 0.01 * self.current_force**2
                     )
                 else:
@@ -80,8 +80,8 @@ class CartPole:
                return (
                     np.cos(e)
                     - 0.1 * self.fi_dot**2 
-                    - 1.0 * self.x**2          # was 0.1
-                    - 0.5 * self.x_dot**2      # was 0.05
+                    - 1.0 * self.x**2          
+                    - 0.5 * self.x_dot**2      
                     - 0.001 * self.current_force**2
                 )
 
@@ -229,7 +229,7 @@ class CartPole:
         self.px = 350 / self.max_x
         self.r = 80 * self.l
 
-        # Minimális szöveges kiírás
+        
         self.info_text = self.C.create_text(20, 20, anchor="nw", font=("Arial", 14), fill="black")
 
     def update_gui(self):
@@ -242,7 +242,7 @@ class CartPole:
                     origo_x + self.r * sin(self.fi),
                     self.y0 + self.r * cos(self.fi))
 
-        # Szöveg frissítése
+        
         fi_deg = np.rad2deg(self.fi)
         text = f"Episode: {getattr(self, 'current_episode', 1)}\n"
         text += f"Time: {self.time:.1f}s\n"

@@ -13,7 +13,7 @@ def test_policy(actor, episodes=10):
     pole.gui()
     counter = 0
 
-    # Test boundaries
+
     MAX_X       = 3.4
     MAX_X_DOT   = 15.0
     MAX_FI      = np.deg2rad(180)#pole.max_angle      
