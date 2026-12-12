@@ -157,6 +157,7 @@ class Agent:
 
 if __name__ == "__main__":
     agent = Agent()
-    agent.train(total_timesteps=1_000_000)
-    agent.save_policy()
+    agent.train(total_timesteps=1_300_000)
+    torch.save(agent.actor.state_dict(), "pendulum_actor_ppt.pth")
+    torch.save(agent.critic.state_dict(), "pendulum_critic_ppt.pth")
     test_pendulum_gui(agent.actor, episodes=10)

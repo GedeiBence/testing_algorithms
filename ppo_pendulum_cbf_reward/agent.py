@@ -89,25 +89,23 @@ class Agent:
                 )
                 self.optimizer.step()
 
-    def train(self, total_timesteps=100_000):
-        # Use your pendulum simulation
-        sim = Pendulum()
+    def train(self, total_timesteps=1_300_000, mode="reward"):
+        sim = Pendulum(mode=mode)
         state = sim.reset()
 
         states, actions, log_probs = [], [], []
         rewards, dones, values = [], [], []
-
-        scores = []
-        mean_scores = []
+        ep_rewards, ep_collisions, ep_successes = [], [], []
 
         timestep = 0
         episode_reward = 0.0
         episode_count = 0
+        collided_ep = False
 
         while timestep < total_timesteps:
             for _ in range(ROLLOUT_STEPS):
                 action, log_prob = self.select_action(state)
-                next_state, reward, done, _ = sim.step(action)
+                next_state, reward, done, info = sim.step(action)
 
                 states.append(state)
                 actions.append(action)
@@ -122,22 +120,17 @@ class Agent:
                 state = next_state
                 episode_reward += reward
                 timestep += 1
+                if info.get("collided", False):
+                    collided_ep = True
 
                 if done:
                     episode_count += 1
+                    ep_rewards.append(episode_reward)
+                    ep_collisions.append(1 if collided_ep else 0)
+                    ep_successes.append(1 if abs(sim.err()) <= sim.stable_angle else 0)
                     print(f"Episode {episode_count:4d} | Reward: {episode_reward:8.2f} | Steps: {timestep}")
-
-                    scores.append(episode_reward)
-                    mean_scores = compute_moving_average(scores, window=50)
-                    plot(scores, mean_scores, window=50)
-
-                    if len(scores) >= 50:
-                        avg_last_50 = np.mean(scores[-50:])
-                        print(f"Average reward of last 20 episodes: {avg_last_50:.2f}")
-                        with open("avg_last_50.txt", "w") as f:
-                            f.write(f"{avg_last_50:.2f}\n")
-
                     episode_reward = 0.0
+                    collided_ep = False
                     state = sim.reset()
 
                 if timestep >= total_timesteps:
@@ -152,12 +145,13 @@ class Agent:
             states, actions, log_probs = [], [], []
             rewards, dones, values = [], [], []
 
-        print("Training finished.")
+        np.savez(f"logs_{mode}.npz", rewards=ep_rewards, collisions=ep_collisions, successes=ep_successes)
+        print(f"Training finished. Logs saved: logs_{mode}.npz")
 
 
 if __name__ == "__main__":
     agent = Agent()
-    agent.train(total_timesteps=1_000_000)
+    agent.train(total_timesteps=1_300_000, mode="reward")
     torch.save(agent.actor.state_dict(), "pendulum_actor_reward.pth")
     torch.save(agent.critic.state_dict(), "pendulum_critic_reward.pth")
     test_pendulum_gui(agent.actor, episodes=10)

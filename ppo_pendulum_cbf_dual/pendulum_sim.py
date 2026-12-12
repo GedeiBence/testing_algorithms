@@ -7,7 +7,9 @@ import torch
 import matplotlib.pyplot as plt
 
 class Pendulum():
-    def __init__(self):
+    def __init__(self, mode = "dual"):
+        self.mode = mode
+
         self.m = 1.0
         self.l = 1.0
         self.g = 9.81
@@ -178,13 +180,20 @@ class Pendulum():
         self.fi = self.wrap_angle(self.fi)
         proposed_torque = np.clip(torque, -self.max_torque, self.max_torque)
 
-        safe_torque = self.cbf_filter(proposed_torque)
+        if self.mode in ("filter", "dual"):
+            safe_torque = self.cbf_filter(proposed_torque)
+        else:
+            safe_torque = proposed_torque
         self.current_torque = float(safe_torque)
 
-        r_cbf = self.cbf_reward(proposed_torque, safe_torque)
+        if self.mode in ("reward", "dual"):
+            r_cbf = self.cbf_reward(proposed_torque, safe_torque)
+        else:
+            r_cbf = 0.0
 
         total_reward = 0.0
         done = False
+        collided = False
 
         for _ in range(self.control_steps):
             self.step_rk4(self.current_torque)
@@ -194,6 +203,8 @@ class Pendulum():
             fi_wrapped = self.wrap_angle(self.fi)
             dist = abs(self.wrap_angle(fi_wrapped - self.barrier_center))
             in_prohibited = dist < (self.barrier_width / 2)
+            if in_prohibited:
+                collided = True
 
             if (abs(err) > self.max_angle or 
                 abs(self.fi_dot) > self.max_fi_dot or 
@@ -206,7 +217,7 @@ class Pendulum():
             total_reward += self.calculate_reward()
 
         total_reward += self.cbf_lambda * r_cbf
-        return self.get_state(), total_reward, done, {}
+        return self.get_state(), total_reward, done, {"collided": collided}
 
     def reset(self):
         # Barrier generálása (ne fedje a desired-et)

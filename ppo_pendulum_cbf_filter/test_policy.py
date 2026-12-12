@@ -94,7 +94,7 @@ def run_continuous_and_save_first(actor, episodes=10, save_first=True):
 if __name__ == "__main__":
     # Load the trained actor
     actor = ActorNetwork(state_dim=4, action_dim=1, hidden_size=128)
-    actor.load_state_dict(torch.load("pendulum_actor_v2.pth", map_location="cpu"))
+    actor.load_state_dict(torch.load("pendulum_actor_filter.pth", map_location="cpu"))
     actor.eval()
 
     run_continuous_and_save_first(actor, episodes=10) 

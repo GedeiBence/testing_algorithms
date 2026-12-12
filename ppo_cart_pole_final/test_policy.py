@@ -89,4 +89,4 @@ if __name__ == "__main__":
     actor.eval()
 
     print("Policy loaded. Starting test...")
-    test_policy(actor, episodes=10)
+    test_policy(actor, episodes=30)
